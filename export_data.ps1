@@ -209,7 +209,7 @@ $filterObj = [ordered]@{
         }
         sortAppliedStatId = [ordered]@{ sortAsc = $false; sortPriority = 1; value = "102027" }
         sortDraftRanks = [ordered]@{ sortPriority = 100; sortAsc = $true; value = "STANDARD" }
-        limit = [int]100
+        limit = [int]200
         offset = [int]0
     }
 }

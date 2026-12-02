@@ -2558,6 +2558,16 @@
 
     function applyWeekSchedule(w) {
       const nhlSched = getNhlScheduleForWeek(w);
+      if (typeof fantasyData !== 'undefined') {
+        fantasyData.nhlSchedule = nhlSched;
+        if (Array.isArray(fantasyData.freeAgents)) {
+          fantasyData.freeAgents.forEach(p => {
+            const s = nhlSched[p.team];
+            p.gamesCount = s ? s.GamesCount : 0;
+            p.schedule = s ? s.Days : {};
+          });
+        }
+      }
       allLeagueTeams.forEach(t => {
         (t.roster || []).forEach(p => {
           const s = nhlSched[p.team];
@@ -3026,14 +3036,14 @@
 
         // ========================================================
         // COMPOSITE RETAINABILITY QUALITY (0 to 100)
-        // Weighted synthesis of all 7 critical dimensions
+        // Late-season calibration: 55% live production/momentum + 20% schedule + 25% preseason baseline
         // ========================================================
-        const compositeQuality = (vorpIndex * 0.20) + 
-                                 (projIndex * 0.20) + 
-                                 (actIndex * 0.20) + 
-                                 (momentumIndex * 0.15) + 
-                                 (scheduleIndex * 0.15) + 
-                                 (ongIndex * 0.10);
+        const compositeQuality = (momentumIndex * 0.30) + 
+                                 (actIndex * 0.25) + 
+                                 (scheduleIndex * 0.20) + 
+                                 (vorpIndex * 0.10) + 
+                                 (projIndex * 0.10) + 
+                                 (ongIndex * 0.05);
 
         // Inverse Quality into Raw Drop Score & Calibrate Contrast Slope (1.85)
         const rawDrop = 100 - compositeQuality;
@@ -3656,37 +3666,37 @@
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px;">
               <div style="background: rgba(52, 211, 153, 0.06); border: 1px solid rgba(52, 211, 153, 0.25); border-radius: var(--radius-sm); padding: 12px;">
-                <div style="font-weight: 700; color: #34d399; margin-bottom: 6px;">1. VORP (Weight: 20%)</div>
+                <div style="font-weight: 700; color: #34d399; margin-bottom: 6px;">1. VORP (Weight: 10%)</div>
                 <div style="font-size: 0.78rem; line-height: 1.5; color: var(--text-main);">
-                  Measures point generation relative to waiver replacement level from your Google Sheet. Negative VORP (e.g. <strong>Jenner -71.4</strong>, <strong>Boeser -56.4</strong>) flags replacement urgency.
+                  Measures point generation relative to waiver replacement level from your Google Sheet, serving as a tiebreaker/buy-low cushion.
                 </div>
               </div>
               <div style="background: rgba(56, 189, 248, 0.06); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 12px;">
-                <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">2. PR &amp; ESPN Projections (Weight: 20%)</div>
+                <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">2. PR &amp; ESPN Projections (Weight: 10%)</div>
                 <div style="font-size: 0.78rem; line-height: 1.5; color: var(--text-main);">
                   Blends your Google Sheet Point Projection (60%) with ESPN season baseline (40%) to establish expected rest-of-season PPG ceiling.
                 </div>
               </div>
               <div style="background: rgba(168, 85, 247, 0.06); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: var(--radius-sm); padding: 12px;">
-                <div style="font-weight: 700; color: #c084fc; margin-bottom: 6px;">3. Actual Season Stats (Weight: 20%)</div>
+                <div style="font-weight: 700; color: #c084fc; margin-bottom: 6px;">3. Actual Season Stats (Weight: 25%)</div>
                 <div style="font-size: 0.78rem; line-height: 1.5; color: var(--text-main);">
-                  Ground-truth points per game actually produced in your league. Low scoring baseline (e.g. <strong>Cozens 1.77 PPG</strong>) heavily pulls down retainability.
+                  Ground-truth points per game actually produced in your league this season. Realized production outweighs preseason expectations.
                 </div>
               </div>
               <div style="background: rgba(251, 191, 36, 0.06); border: 1px solid rgba(251, 191, 36, 0.25); border-radius: var(--radius-sm); padding: 12px;">
-                <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px;">4. Multi-Window Momentum (Weight: 15%)</div>
+                <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px;">4. Multi-Window Momentum (Weight: 30%)</div>
                 <div style="font-size: 0.78rem; line-height: 1.5; color: var(--text-main);">
                   Synthesizes <code>55% L30 + 30% L15 + 15% L7</code>. Further into the season, the monthly 30-day baseline carries the most impact, supported by 15-day trends, with acute 7-day noise damped.
                 </div>
               </div>
               <div style="background: rgba(244, 63, 94, 0.06); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: var(--radius-sm); padding: 12px;">
-                <div style="font-weight: 700; color: #f87171; margin-bottom: 6px;">5. Schedule &amp; SOS Multiplier (Weight: 15%)</div>
+                <div style="font-weight: 700; color: #f87171; margin-bottom: 6px;">5. Schedule &amp; SOS Multiplier (Weight: 20%)</div>
                 <div style="font-size: 0.78rem; line-height: 1.5; color: var(--text-main);">
-                  Calculates weekend start availability, Saturday lineup capacity, and opponent defensive strength multipliers (0.80x to 1.25x).
+                  Calculates remaining weekly start availability, active game-day protection, Saturday lineup capacity, and opponent defensive strength multipliers (0.80x to 1.25x).
                 </div>
               </div>
               <div style="background: rgba(56, 189, 248, 0.06); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 12px;">
-                <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">6. ONG (Off-Night Games) (Weight: 10%)</div>
+                <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">6. ONG (Off-Night Games) (Weight: 5%)</div>
                 <div style="font-size: 0.78rem; line-height: 1.5; color: var(--text-main);">
                   Season-long off-night density from your sheet. High ONG (39-40, Cuylle/Landeskog) prevents bench waste; low ONG (25, Cozens) forces bench sits.
                 </div>
@@ -4573,12 +4583,6 @@
         const dayStreamers = availablePool.filter(p => p.pos !== 'G' && p.injury === 'ACTIVE' && p.schedule && p.schedule[currentDay] && p.schedule[currentDay].trim() !== '')
           .map(p => {
             const sched = p.schedule || {};
-            let remStarts = 0;
-            remainingDays.forEach(d => {
-              const cap = getDailyLineupCapacity(d, currentMyRoster);
-              const isOpen = (p.pos === 'G') ? (cap.openGoalieSlots > 0) : (cap.openSkaterSlots > 0);
-              if (sched[d] && sched[d].trim() !== '' && isOpen) remStarts++;
-            });
             const actAvg = p.actAvg || 0;
             const l7Avg = (p.l7Avg > 0) ? p.l7Avg : actAvg;
             const l15Avg = (p.l15Avg > 0) ? p.l15Avg : actAvg;
@@ -4586,28 +4590,55 @@
             const projAvg = p.projAvg || 2.5;
             const recentRating = (l30Avg * 0.55) + (l15Avg * 0.30) + (l7Avg * 0.15);
             const heat = (recentRating > 0) ? (recentRating * 0.65 + actAvg * 0.25 + projAvg * 0.10) : projAvg;
-            const estPts = remStarts * heat;
-            return { player: p, remStarts, heat, estPts };
-          })
-          .sort((a, b) => b.estPts - a.estPts || b.heat - a.heat);
 
-        if (dayStreamers.length === 0) {
+            let remStarts = 0;
+            let estPts = 0;
+            remainingDays.forEach(d => {
+              const cap = getDailyLineupCapacity(d, currentMyRoster);
+              const isOpen = (p.pos === 'G') ? (cap.openGoalieSlots > 0) : (cap.openSkaterSlots > 0);
+              if (sched[d] && sched[d].trim() !== '' && isOpen) {
+                remStarts++;
+                const isHome = sched[d].startsWith('vs');
+                const oppAbbr = sched[d].replace(/^(vs|@)\s+/, '').trim();
+                const sos = getSOSDetails(oppAbbr, false, isHome);
+                estPts += (heat * sos.multiplier);
+              }
+            });
+            // Combined score balances total usable SOS-adjusted points with per-game quality
+            const rankScore = estPts + (heat * 0.6);
+            return { player: p, remStarts, heat, estPts, rankScore };
+          })
+          .sort((a, b) => b.rankScore - a.rankScore || b.heat - a.heat);
+
+        const suggestedDropPlayer = topDrop.player;
+        const dropRecent = ((suggestedDropPlayer.l30Avg || suggestedDropPlayer.actAvg || 0) * 0.55) +
+                           ((suggestedDropPlayer.l15Avg || suggestedDropPlayer.actAvg || 0) * 0.30) +
+                           ((suggestedDropPlayer.l7Avg || suggestedDropPlayer.actAvg || 0) * 0.15);
+        const dropExpectedPPG = (dropRecent > 0) ? (dropRecent * 0.65 + (suggestedDropPlayer.actAvg || 0) * 0.25 + (suggestedDropPlayer.projAvg || 2.5) * 0.10) : (suggestedDropPlayer.actAvg || 2.0);
+        const dropRemGames = topDrop.gamesCount || 0;
+        const dropEstPts = dropExpectedPPG * dropRemGames;
+        const bestNetGain = dayStreamers.length > 0 ? Math.round((dayStreamers[0].estPts - dropEstPts) * 10) / 10 : -99;
+
+        if (dayStreamers.length === 0 || bestNetGain < 1.5) {
+          const bestOpt = dayStreamers[0] || null;
           card1.innerHTML = `
             <div class="strat-header">
               <span class="strat-badge badge-today">⚡ Move #1: Today's Slate (${currentDay})</span>
               <span class="badge-rank">${capacity.openSkaterSlots} Open Slots</span>
             </div>
-            <h3>Slate Status: No Free Agents Play Today (${currentDay})</h3>
+            <h3>${dayStreamers.length === 0 ? `Slate Status: No Free Agents Play Today (${currentDay})` : `Hold Roster Today: ${currentDay} Streamers Are a Downgrade`}</h3>
             <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; font-size: 0.85rem; color: #7dd3fc; line-height: 1.5;">
-              ⏸️ <strong>Conserve Roster Moves Today:</strong> Only 1 NHL game is on the slate today (${currentDay}). Zero available free agents have games scheduled today.
-              ${rosterPlayingToday.length > 0 ? `<br>Your roster already has <strong>${rosterPlayingToday.map(p => `${p.name} (${p.team} vs ${p.schedule[currentDay]})`).join(', ')}</strong> actively locked into tonight's lineup!` : ''}
+              ⏸️ <strong>Conserve Roster Moves Today:</strong> ${dayStreamers.length === 0
+                ? `Zero available free agents have games scheduled on ${currentDay}.`
+                : `Even the top available ${currentDay} streamer (<strong>${bestOpt.player.name}</strong>, ${bestOpt.heat.toFixed(2)} Wtd PPG, +${bestOpt.estPts.toFixed(1)} pts) only projects <strong>${bestNetGain >= 0 ? '+' : ''}${bestNetGain} net pts</strong> over dropping <strong>${suggestedDropPlayer.name}</strong> (${dropExpectedPPG.toFixed(2)} Wtd PPG, ${dropRemGames} rem gms).`}
+              ${rosterPlayingToday.length > 0 ? `<br>Your roster already has <strong>${rosterPlayingToday.map(p => `${p.name} (${p.team} ${p.schedule[currentDay]})`).join(', ')}</strong> active tonight!` : ''}
             </div>
             <div class="why-section">
               <div class="why-title">📋 Tactical Guidance for ${currentDay}:</div>
               <ul class="why-list">
-                <li><strong>Zero Bench Waste:</strong> Do NOT add a skater who is idle today unless you are targeting Sunday's light slate. Adding an idle skater today wastes a weekly transaction and produces 0 points tonight.</li>
-                <li><strong>Protect Active Starters:</strong> ${rosterPlayingToday.length > 0 ? `Do NOT cut <strong>${rosterPlayingToday.map(p => p.name).join(', ')}</strong> &mdash; they are your active scoring assets tonight!` : 'Ensure all healthy starters are active.'}</li>
-                <li><strong>Look Ahead to Off-Nights:</strong> Wednesday and Friday are heavy slates with 14-15 games. Target Sunday's 2-game slate (Move #2) where you have 10 open starting spots.</li>
+                <li><strong>Don't Churn Better Players:</strong> Dropping a higher-producing skater (${suggestedDropPlayer.name}, L30: ${suggestedDropPlayer.l30Avg || suggestedDropPlayer.actAvg}) for a short-term ${currentDay} rental loses long-term value.</li>
+                <li><strong>Protect Active Starters:</strong> ${rosterPlayingToday.length > 0 ? `Keep <strong>${rosterPlayingToday.map(p => p.name).join(', ')}</strong> locked in tonight &mdash; they are your active scoring assets!` : 'Keep your core skaters intact.'}</li>
+                <li><strong>Better Value in Move #2:</strong> Pivot to high-volume off-night targets later this week (Move #2) instead of forcing a weak ${currentDay} add.</li>
               </ul>
             </div>
             <div class="action-box" style="margin-top: 14px;">
@@ -4617,7 +4648,7 @@
               </div>
               <div class="action-row">
                 <span>Next Move:</span>
-                <span class="player-pill" style="color: var(--accent-amber);">Target Sunday Off-Night Game (Move #2)</span>
+                <span class="player-pill" style="color: var(--accent-amber);">Target Off-Night Volume (Move #2)</span>
               </div>
             </div>
           `;
@@ -4631,8 +4662,7 @@
           const b1Trend = backup1Item ? getPlayerTrendAnalysis(backup1Item.player) : null;
           const b2Trend = backup2Item ? getPlayerTrendAnalysis(backup2Item.player) : null;
 
-          const suggestedDropPlayer = topDrop.player;
-          const netGainPts = Math.max(1.0, Math.round((topStreamerItem.estPts - ((suggestedDropPlayer.actAvg || 2.0) * (topDrop.gamesCount || 2))) * 10) / 10);
+          const netGainPts = bestNetGain;
 
           card1.innerHTML = `
             <div class="strat-header">
@@ -4696,15 +4726,6 @@
       const multiGameSkaterPool = availablePool.filter(p => p.pos !== 'G' && p.injury === 'ACTIVE')
         .map(p => {
           const sched = p.schedule || {};
-          let usableStarts = 0;
-          let daysList = [];
-          remainingDays.forEach(d => {
-            const cap = getDailyLineupCapacity(d, currentMyRoster);
-            if (sched[d] && sched[d].trim() !== '' && cap.openSkaterSlots > 0) {
-              usableStarts++;
-              daysList.push(`${d} (${sched[d]})`);
-            }
-          });
           const actAvg = p.actAvg || 0;
           const l7Avg = (p.l7Avg > 0) ? p.l7Avg : actAvg;
           const l15Avg = (p.l15Avg > 0) ? p.l15Avg : actAvg;
@@ -4712,10 +4733,25 @@
           const projAvg = p.projAvg || 2.5;
           const recentRating = (l30Avg * 0.55) + (l15Avg * 0.30) + (l7Avg * 0.15);
           const quality = (recentRating > 0) ? (recentRating * 0.65 + actAvg * 0.25 + projAvg * 0.10) : projAvg;
-          const totalEstPts = Math.max(usableStarts, 1) * quality;
+
+          let usableStarts = 0;
+          let daysList = [];
+          let totalEstPts = 0;
+          remainingDays.forEach(d => {
+            const cap = getDailyLineupCapacity(d, currentMyRoster);
+            if (sched[d] && sched[d].trim() !== '' && cap.openSkaterSlots > 0) {
+              usableStarts++;
+              daysList.push(`${d} (${sched[d]})`);
+              const isHome = sched[d].startsWith('vs');
+              const oppAbbr = sched[d].replace(/^(vs|@)\s+/, '').trim();
+              const sos = getSOSDetails(oppAbbr, false, isHome);
+              totalEstPts += (quality * sos.multiplier);
+            }
+          });
+          if (usableStarts === 0) totalEstPts = quality;
           return { player: p, usableStarts, daysList, quality, totalEstPts };
         })
-        .sort((a, b) => b.usableStarts - a.usableStarts || b.totalEstPts - a.totalEstPts || b.quality - a.quality);
+        .sort((a, b) => b.totalEstPts - a.totalEstPts || b.quality - a.quality || b.usableStarts - a.usableStarts);
 
       const hasMultiStarts = multiGameSkaterPool.some(item => item.usableStarts >= 2);
       const filteredMultiPool = hasMultiStarts
@@ -4842,6 +4878,7 @@
           }
         });
       }
+      const tertiaryPlaysToday = !!(tertiaryG && tertiaryG.schedule && tertiaryG.schedule[currentDay] && tertiaryG.schedule[currentDay].trim() !== '');
 
       card3.innerHTML = `
         <div class="strat-header">
@@ -4860,9 +4897,11 @@
             <li><strong>Franchise Anchor Security:</strong> ${primaryG.name} is your untouchable franchise cornerstone (Vezina anchor, ${primaryG.actAvg} Act PPG). Must start every scheduled game &mdash; under NO circumstances should ${primaryG.name} ever be dropped!</li>
             ${hasGoalieConflict ? `
               <li><strong>Crease Overlap Alert (${conflictDay}):</strong> You have 3 active goalies (${teamGoalies.map(g => g.name.split(' ').pop()).join(', ')}) sharing the same game days. ESPN only allows 2 starting goalie slots, forcing your 3rd goalie (${tertiaryG ? tertiaryG.name : 'backup'}) to sit on the bench.</li>
-              <li><strong>Tactical Recommendation:</strong> If you need a roster spot for high-volume skater streaming, <strong>${tertiaryG ? tertiaryG.name : 'your 3rd goalie'}</strong> (${tertiaryG ? tertiaryG.actAvg + ' PPG' : 'depth'}) is your only expendable goalie cut &mdash; never drop ${primaryG.name}!</li>
+              <li><strong>Tactical Recommendation:</strong> ${tertiaryPlaysToday
+                ? `<strong>Start ${tertiaryG.name} tonight (${tertiaryG.schedule[currentDay]}) first!</strong> Do NOT cut him before tonight's game. After tonight's start, he is your only expendable goalie if you need skater streaming volume.`
+                : `If you need a roster spot for high-volume skater streaming, <strong>${tertiaryG ? tertiaryG.name : 'your 3rd goalie'}</strong> (${tertiaryG ? tertiaryG.actAvg + ' PPG' : 'depth'}) is your only expendable goalie cut &mdash; never drop ${primaryG.name}!`}</li>
             ` : `
-              <li><strong>Crease Balance:</strong> Your goalie rotation is solid. If streaming depth is ever desired, <strong>${topWaiverGoalie.name} (${topWaiverGoalie.team})</strong> is the top available waiver option (${topWaiverGoalie.actAvg} Act PPG).</li>
+              <li><strong>Crease Balance:</strong> Your goalie rotation is solid.${tertiaryPlaysToday ? ` <strong>${tertiaryG.name}</strong> is active tonight (${tertiaryG.schedule[currentDay]}).` : ''} If streaming depth is ever desired, <strong>${topWaiverGoalie.name} (${topWaiverGoalie.team})</strong> is the top available waiver option (${topWaiverGoalie.actAvg} Act PPG).</li>
             `}
           </ul>
         </div>
@@ -4872,17 +4911,17 @@
             <div class="backup-item">
               <div class="backup-header">
                 <span class="backup-name">1. ${topWaiverGoalie.name} <span class="pos-pill">G &bull; ${topWaiverGoalie.team}</span></span>
-                <span class="backup-stat">${topWaiverGoalie.l7Avg != null ? topWaiverGoalie.l7Avg + ' L7' : topWaiverGoalie.actAvg + ' Act'} PPG</span>
+                <span class="backup-stat">${topWaiverGoalie.l30Avg != null && topWaiverGoalie.l30Avg > 0 ? topWaiverGoalie.l30Avg + ' L30' : (topWaiverGoalie.l7Avg != null ? topWaiverGoalie.l7Avg + ' L7' : topWaiverGoalie.actAvg + ' Act')} PPG</span>
               </div>
-              <div class="backup-reason">Season: <strong>${topWaiverGoalie.actAvg || '-'} PPG</strong> | L7: <strong>${topWaiverGoalie.l7Avg || '-'}</strong>. Next games: ${Object.entries(topWaiverGoalie.schedule || {}).filter(([k,v]) => v).map(([k,v]) => k + ' ' + v).join(', ') || 'Active schedule'}.</div>
+              <div class="backup-reason">Season: <strong>${topWaiverGoalie.actAvg || '-'} PPG</strong> | L30: <strong>${topWaiverGoalie.l30Avg || '-'}</strong> | L7: <strong>${topWaiverGoalie.l7Avg || '-'}</strong>. Next games: ${Object.entries(topWaiverGoalie.schedule || {}).filter(([k,v]) => v).map(([k,v]) => k + ' ' + v).join(', ') || 'Active schedule'}.</div>
             </div>
             ${backupWaiverG ? `
               <div class="backup-item">
                 <div class="backup-header">
                   <span class="backup-name">2. ${backupWaiverG.name} <span class="pos-pill">G &bull; ${backupWaiverG.team}</span></span>
-                  <span class="backup-stat">${backupWaiverG.l7Avg != null ? backupWaiverG.l7Avg + ' L7' : backupWaiverG.actAvg + ' Act'} PPG</span>
+                  <span class="backup-stat">${backupWaiverG.l30Avg != null && backupWaiverG.l30Avg > 0 ? backupWaiverG.l30Avg + ' L30' : (backupWaiverG.l7Avg != null ? backupWaiverG.l7Avg + ' L7' : backupWaiverG.actAvg + ' Act')} PPG</span>
                 </div>
-                <div class="backup-reason">Season: <strong>${backupWaiverG.actAvg || '-'} PPG</strong> | L7: <strong>${backupWaiverG.l7Avg || '-'}</strong>. Next games: ${Object.entries(backupWaiverG.schedule || {}).filter(([k,v]) => v).map(([k,v]) => k + ' ' + v).join(', ') || 'Active schedule'}.</div>
+                <div class="backup-reason">Season: <strong>${backupWaiverG.actAvg || '-'} PPG</strong> | L30: <strong>${backupWaiverG.l30Avg || '-'}</strong> | L7: <strong>${backupWaiverG.l7Avg || '-'}</strong>. Next games: ${Object.entries(backupWaiverG.schedule || {}).filter(([k,v]) => v).map(([k,v]) => k + ' ' + v).join(', ') || 'Active schedule'}.</div>
               </div>
             ` : ''}
           </div>
@@ -4894,7 +4933,7 @@
           </div>
           <div class="action-row" style="margin-bottom: 6px;">
             <span>Tactical Move:</span>
-            <span class="player-pill" style="color: var(--accent-amber);">${hasGoalieConflict && tertiaryG ? `Safe to cut ${tertiaryG.name.split(' ').pop()} for skater volume` : `Hold 2-goalie rotation &bull; Stream skaters`}</span>
+            <span class="player-pill" style="color: var(--accent-amber);">${tertiaryPlaysToday ? `⏳ Start ${tertiaryG.name.split(' ').pop()} tonight (${tertiaryG.schedule[currentDay]}) first` : (hasGoalieConflict && tertiaryG ? `Safe to cut ${tertiaryG.name.split(' ').pop()} for skater volume` : `Hold 2-goalie rotation &bull; Stream skaters`)}</span>
           </div>
           <div class="action-row">
             <span>Crease Health:</span>
